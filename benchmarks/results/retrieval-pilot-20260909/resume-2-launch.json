@@ -1,0 +1,14 @@
+{
+  "command": [
+    "python3",
+    "benchmarks/run-retrieval-pilot.py",
+    "--scratch",
+    "/home/local/.cache/ree-eval/gate1-20260909.2pMnco",
+    "--output",
+    "benchmarks/results/retrieval-pilot-20260909",
+    "--resume"
+  ],
+  "runner_pid": 363187,
+  "time_utc": "2026-09-09T19:23:52.278749+00:00",
+  "verification_sha256": "cbed4c627d506e5ea4bc870237e8cebc8576a409ccc5a456747826d23bdb0d74"
+}

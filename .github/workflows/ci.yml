@@ -1,0 +1,39 @@
+name: CI
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check benchmark records for home paths and GPU IDs
+        run: |
+          pattern='/(home|Users)/(?!local/)[^/[:space:]]+/|GPU-(?!00000000-0000-0000-0000-000000000000)[0-9a-fA-F-]{36}'
+          if git grep -IlP "$pattern" -- benchmarks/results benchmarks/datasets; then
+            echo 'Redact identifiers and update linked checksums before publishing.'
+            exit 1
+          else
+            test "$?" = 1
+          fi
+      # ort-sys rc.13 assumes the pre-Cargo-1.100 OUT_DIR layout when linking providers.
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: 1.90.0
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo fmt --all -- --check
+      - run: cargo clippy --all-targets --locked -- -D warnings
+      # Real model/GPU qualification remains ignored and local-only.
+      - run: cargo test --locked --all-targets
+      - run: python3 -m unittest discover -s benchmarks -p 'test_*.py'
+      - run: PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s packaging -p 'test_*.py'
+      - run: cargo run --locked --example generate_docs
+      - name: Build and verify the beta archive
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          python3 packaging/build.py --online
+          cd dist
+          sha256sum -c *.tar.gz.sha256
